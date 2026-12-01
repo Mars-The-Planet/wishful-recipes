@@ -24,22 +24,22 @@ public class CommonClass {
 
         if (extra_blasting_enable) {
             for(String blastingRecipe : extra_blasting_list){
-                String[] rawMetalSet =  (blastingRecipe.replaceAll("\\s","")).split(",");
-                DeimosRecipeGenerator.createBlastingJson(rawMetalSet[0], rawMetalSet[1], 100, Float.parseFloat(rawMetalSet[2]));
+                String[] extraBlastingSet =  (blastingRecipe.replaceAll("\\s","")).split(",");
+                DeimosRecipeGenerator.createBlastingJson(extraBlastingSet[0], extraBlastingSet[1], 100, Float.parseFloat(extraBlastingSet[2]));
             }
         }
 
         if (extra_smoking_enable) {
             for(String blastingRecipe : extra_smoking_list){
-                String[] rawMetalSet =  (blastingRecipe.replaceAll("\\s","")).split(",");
-                DeimosRecipeGenerator.createSmokingJson(rawMetalSet[0], rawMetalSet[1], 100, Float.parseFloat(rawMetalSet[2]));
+                String[] extraSmokingSet =  (blastingRecipe.replaceAll("\\s","")).split(",");
+                DeimosRecipeGenerator.createSmokingJson(extraSmokingSet[0], extraSmokingSet[1], 100, Float.parseFloat(extraSmokingSet[2]));
             }
         }
 
         if (extra_smelting_enable) {
             for(String blastingRecipe : extra_smelting_list){
-                String[] rawMetalSet =  (blastingRecipe.replaceAll("\\s","")).split(",");
-                DeimosRecipeGenerator.createSmeltingJson(rawMetalSet[0], rawMetalSet[1], 200, Float.parseFloat(rawMetalSet[2]));
+                String[] extraSmeltingSet =  (blastingRecipe.replaceAll("\\s","")).split(",");
+                DeimosRecipeGenerator.createSmeltingJson(extraSmeltingSet[0], extraSmeltingSet[1], 200, Float.parseFloat(extraSmeltingSet[2]));
             }
         }
 
