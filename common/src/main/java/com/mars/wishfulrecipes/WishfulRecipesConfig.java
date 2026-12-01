@@ -157,6 +157,20 @@ public class WishfulRecipesConfig extends DeimosConfig {
             "minecraft:raw_gold, minecraft:raw_gold_block, minecraft:gold_block, 1",
             "minecraft:raw_iron, minecraft:raw_iron_block, minecraft:iron_block, 0.7"
     );
+    @Entry public static List<String> stone_blasting_default_list = Lists.newArrayList(
+            "minecraft:deepslate_tiles, minecraft:cracked_deepslate_tiles, 0.1",
+            "minecraft:deepslate_bricks, minecraft:cracked_deepslate_bricks, 0.1",
+            "minecraft:polished_blackstone_bricks, minecraft:cracked_polished_blackstone_bricks, 0.1",
+            "minecraft:basalt, minecraft:smooth_basalt, 0.1",
+            "minecraft:red_sandstone, minecraft:smooth_red_sandstone, 0.1",
+            "minecraft:cobbled_deepslate, minecraft:deepslate, 0.1",
+            "minecraft:quartz_block, minecraft:smooth_quartz, 0.1",
+            "minecraft:sandstone, minecraft:smooth_sandstone, 0.1",
+            "minecraft:stone_bricks, minecraft:cracked_stone_bricks, 0.1",
+            "minecraft:cobblestone, minecraft:stone, 0.1",
+            "minecraft:stone, minecraft:smooth_stone, 0.1",
+            "minecraft:nether_bricks, minecraft:cracked_nether_bricks, 0.1"
+    );
 
     @Entry public static boolean stairs_to_blocks_enable = true;
     @Entry public static int stairs_to_blocks_amount = 1;
