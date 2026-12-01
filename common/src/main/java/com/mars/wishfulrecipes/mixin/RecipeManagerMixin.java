@@ -42,6 +42,12 @@ public abstract class RecipeManagerMixin {
         // is it ever part of a stonecutting recipe
         Set<String> isStone = new HashSet<>();
 
+        Map<String, String> stairsBlocks = new HashMap<>();
+        Map<String, String> slabsBlocks = new HashMap<>();
+        Map<String, String> wallsBlocks = new HashMap<>();
+        // ingredient, result
+        Map<String, String[]> blastingStone = new HashMap<>();
+
         // first recipe loop
         for (JsonElement recipeElement : map.values()) {
             try {
@@ -49,63 +55,52 @@ public abstract class RecipeManagerMixin {
                 String result = getResult(recipe);
                 if (result == null) continue;
 
-                // looking for items in stonecutting recipes
-                if (getIngredients(recipe).length > 0 && blasting_stone_enable && Objects.equals(getType(recipe), "minecraft:stonecutting")) {
-                    isStone.addAll(Arrays.asList(getIngredients(recipe)));
-                }
+                if (!only_use_default_lists_for_dynamic_recipes) {
+                    // looking for items in stonecutting recipes
+                    if (getIngredients(recipe).length > 0 && blasting_stone_enable && Objects.equals(getType(recipe), "minecraft:stonecutting")) {
+                        isStone.addAll(Arrays.asList(getIngredients(recipe)));
+                    }
 
-                // checking whether item has a blasting recipe
-                if (blasting_raw_metal_blocks_enable && Objects.equals(getType(recipe), "minecraft:blasting")) {
-                    String[] ingredients = getIngredients(recipe);
-                    for (String ingredient : ingredients) {
-                        if (!isRawMetal.containsKey(ingredient)) {
-                            isRawMetal.put(ingredient, new String[]{ingredient, result, "", "", String.valueOf(getExp(recipe))});
+                    // checking whether item has a blasting recipe
+                    if (blasting_raw_metal_blocks_enable && Objects.equals(getType(recipe), "minecraft:blasting")) {
+                        String[] ingredients = getIngredients(recipe);
+                        for (String ingredient : ingredients) {
+                            if (!isRawMetal.containsKey(ingredient)) {
+                                isRawMetal.put(ingredient, new String[]{ingredient, result, "", "", String.valueOf(getExp(recipe))});
+                            }
                         }
                     }
-                }
 
-                // slabs to blocks
-                if (hasSlabPattern(recipe) && slabs_to_blocks_enable) {
-                    String[] keys = getKeys(recipe);
+                    // slabs to blocks
+                    if (hasSlabPattern(recipe) && slabs_to_blocks_enable) {
+                        String[] keys = getKeys(recipe);
 
-                    for (String key : keys) {
-                        if (key == null) continue;
-                        DeimosRecipeGenerator.createShapelessRecipeJson(Lists.newArrayList(result, result), key, slabs_to_blocks_amount);
-                    }
-                }
-
-                if (hasStairsPattern(recipe)) {
-                    String[] keys = getKeys(recipe);
-                    for (String key : keys) {
-                        if (key == null) continue;
-
-                        // better stairs crafting
-                        if (better_stairs_crafting_enable) {
-                            DeimosRecipeGenerator.createShapedRecipeJson(
-                                    Lists.newArrayList(key),
-                                    Lists.newArrayList("# ", "##"),
-                                    result,
-                                    better_stairs_crafting_amount
-                            );
+                        for (String key : keys) {
+                            if (key == null) continue;
+                            //System.out.println("\"" + result + ", " + key + "\",");
+                            slabsBlocks.put(result, key);
                         }
-
-                        // stairs to blocks
-                        if (stairs_to_blocks_enable)
-                            DeimosRecipeGenerator.createItemConvertorJson(result, key, stairs_to_blocks_amount);
-                        // alternative stairs to blocks
-                        if (alternative_stairs_to_blocks_enable)
-                            DeimosRecipeGenerator.createShapedRecipeJson(Lists.newArrayList(result), Lists.newArrayList("##", "##"), key, alternative_stairs_to_blocks_amount);
-
                     }
-                }
 
-                // walls to blocks
-                if (hasWallPattern(recipe) && walls_to_blocks_enable) {
-                    String[] keys = getKeys(recipe);
+                    if (hasStairsPattern(recipe)) {
+                        String[] keys = getKeys(recipe);
 
-                    for (String key : keys) {
-                        if (key == null) continue;
-                        DeimosRecipeGenerator.createItemConvertorJson(result, key, walls_to_blocks_amount);
+                        for (String key : keys) {
+                            if (key == null) continue;
+                            //System.out.println("\"" + result + ", " + key + "\",");
+                            stairsBlocks.put(result, key);
+                        }
+                    }
+
+                    // walls to blocks
+                    if (hasWallPattern(recipe) && walls_to_blocks_enable) {
+                        String[] keys = getKeys(recipe);
+
+                        for (String key : keys) {
+                            if (key == null) continue;
+                            //System.out.println("\"" + result + ", " + key + "\",");
+                            wallsBlocks.put(result, key);
+                        }
                     }
                 }
 
@@ -146,50 +141,111 @@ public abstract class RecipeManagerMixin {
         }
 
         // second recipe loop
-        for (JsonElement recipeElement : map.values()) {
-            try {
-                JsonObject recipe = recipeElement.getAsJsonObject();
-                String result = getResult(recipe);
-                if (result == null) continue;
+        if (!only_use_default_lists_for_dynamic_recipes) {
+            for (JsonElement recipeElement : map.values()) {
+                try {
+                    JsonObject recipe = recipeElement.getAsJsonObject();
+                    String result = getResult(recipe);
+                    if (result == null) continue;
 
-                // to check for the rest of metal blasting properties
-                if (blasting_raw_metal_blocks_enable && (hasFullBlockPattern(recipe) || isMekanismRawBlockPattern(recipe))) {
-                    String[] keys = getKeys(recipe);
+                    // to check for the rest of metal blasting properties
+                    if (blasting_raw_metal_blocks_enable && (hasFullBlockPattern(recipe) || isMekanismRawBlockPattern(recipe))) {
+                        String[] keys = getKeys(recipe);
 
-                    for (String key : keys) {
-                        if (key == null) continue;
+                        for (String key : keys) {
+                            if (key == null) continue;
 
-                        // for raw metal blocks
-                        if (isRawMetal.containsKey(key)) {
-                            String[] items = isRawMetal.get(key);
-                            items[2] = result;
-                            isRawMetal.put(key, items);
+                            // for raw metal blocks
+                            if (isRawMetal.containsKey(key)) {
+                                String[] items = isRawMetal.get(key);
+                                items[2] = result;
+                                isRawMetal.put(key, items);
+                            }
+
+                            // for metal blocks
+                            for (Map.Entry<String, String[]> entry: isRawMetal.entrySet()) {
+                                String[] items = entry.getValue();
+                                if (items[1].equals(key)) {
+                                    items[3] = result;
+                                    entry.setValue(items);
+                                }
+                            }
                         }
+                    }
 
-                        // for metal blocks
-                        for (Map.Entry<String, String[]> entry: isRawMetal.entrySet()) {
-                            String[] items = entry.getValue();
-                            if (items[1].equals(key)) {
-                                items[3] = getResult(recipe);
-                                entry.setValue(items);
+                    if (blasting_stone_enable && Objects.equals(getType(recipe), "minecraft:smelting")) {
+                        String[] ingredients = getIngredients(recipe);
+
+                        for (String ingredient : ingredients) {
+                            if (isStone.contains(ingredient) || isStone.contains(result)) {
+                                //System.out.println("\"" + ingredient + ", " + result + ", " + getExp(recipe) + "\",");
+                                blastingStone.put(ingredient, new String[]{result, String.valueOf(getExp(recipe))});
                             }
                         }
                     }
                 }
-
-                if (blasting_stone_enable && Objects.equals(getType(recipe), "minecraft:smelting")) {
-                    String[] ingredients = getIngredients(recipe);
-
-                    for (String ingredient : ingredients) {
-                        if (isStone.contains(ingredient) || isStone.contains(getResult(recipe)))
-                            DeimosRecipeGenerator.createBlastingJson(ingredient, result, 100, getExp(recipe));
-                    }
-                }
+                catch (Exception ignored) {}
             }
-            catch (Exception ignored) {}
         }
 
-        // blasting raw metal blocks
+        // fill and replace dynamic recipes with default values
+        if (use_default_lists_for_dynamic_recipes) {
+            for (String stairsEntry : stairs_blocks_default_list) {
+                String[] stairsSet = (stairsEntry.replaceAll("\\s","")).split(",");
+                stairsBlocks.put(stairsSet[0], stairsSet[1]);
+            }
+
+            for (String slabsEntry : slabs_blocks_default_list) {
+                String[] slabsSet = (slabsEntry.replaceAll("\\s","")).split(",");
+                slabsBlocks.put(slabsSet[0], slabsSet[1]);
+            }
+
+            for (String wallsEntry : walls_blocks_default_list) {
+                String[] wallsSet = (wallsEntry.replaceAll("\\s","")).split(",");
+                wallsBlocks.put(wallsSet[0], wallsSet[1]);
+            }
+
+            for (String rawBlastingEntry : raw_blasting_default_list) {
+                String[] rawMetalSet = (rawBlastingEntry.replaceAll("\\s","")).split(",");
+                isRawMetal.put(rawMetalSet[0], new String[]{rawMetalSet[0], "Not an empty string", rawMetalSet[1], rawMetalSet[2], rawMetalSet[3]});
+            }
+            for (String stoneBlastingEntry : stone_blasting_default_list) {
+                String[] stoneSet = (stoneBlastingEntry.replaceAll("\\s","")).split(",");
+                blastingStone.put(stoneSet[0], new String[]{stoneSet[1], stoneSet[2]});
+            }
+        }
+
+        // generate dynamic recipes
+        if (better_stairs_crafting_enable || stairs_to_blocks_enable || alternative_stairs_to_blocks_enable) {
+            for (String stair : stairsBlocks.keySet()) {
+                if (better_stairs_crafting_enable) {
+                    DeimosRecipeGenerator.createShapedRecipeJson(
+                            Lists.newArrayList(stairsBlocks.get(stair)),
+                            Lists.newArrayList("# ", "##"),
+                            stair,
+                            better_stairs_crafting_amount
+                    );
+                }
+
+                if (stairs_to_blocks_enable) {
+                    DeimosRecipeGenerator.createItemConvertorJson(stair, stairsBlocks.get(stair), stairs_to_blocks_amount);
+                }
+
+                if (alternative_stairs_to_blocks_enable) {
+                    DeimosRecipeGenerator.createShapedRecipeJson(Lists.newArrayList(stair), Lists.newArrayList("##", "##"), stairsBlocks.get(stair), alternative_stairs_to_blocks_amount);
+                }
+            }
+        }
+        if (slabs_to_blocks_enable) {
+            for (String slab : slabsBlocks.keySet()) {
+                DeimosRecipeGenerator.createShapelessRecipeJson(Lists.newArrayList(slab, slab), slabsBlocks.get(slab), slabs_to_blocks_amount);
+            }
+        }
+        if (walls_to_blocks_enable) {
+            for (String wall : wallsBlocks.keySet()) {
+                DeimosRecipeGenerator.createItemConvertorJson(wall, wallsBlocks.get(wall), walls_to_blocks_amount);
+            }
+        }
         if (blasting_raw_metal_blocks_enable || smelting_raw_metal_blocks_enable) {
             for (String key : isRawMetal.keySet()) {
                 String[] items = isRawMetal.get(key);
@@ -198,6 +254,13 @@ public abstract class RecipeManagerMixin {
                     DeimosRecipeGenerator.createBlastingJson(items[2], items[3], blasting_raw_metal_blocks_cookingtime, 9 * Float.parseFloat(items[4]));
                 if (smelting_raw_metal_blocks_enable)
                     DeimosRecipeGenerator.createSmeltingJson(items[2], items[3], 2 * blasting_raw_metal_blocks_cookingtime, 9 * Float.parseFloat(items[4]));
+            }
+        }
+        if (blasting_stone_enable) {
+            for (String ingredient : blastingStone.keySet()) {
+                String[] output = blastingStone.get(ingredient);
+                System.out.println("IN: " + ingredient + ", OUTPUT: 0: " + output[0] + ", 1: " + output[1]);
+                DeimosRecipeGenerator.createBlastingJson(ingredient, output[0], 100, Float.parseFloat(output[1]));
             }
         }
 
