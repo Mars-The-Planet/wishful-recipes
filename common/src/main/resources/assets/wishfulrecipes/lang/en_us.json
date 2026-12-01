@@ -1,6 +1,14 @@
 {
   "wishfulrecipes.deimosconfig.title": "Wishful Recipes Config",
 
+  "wishfulrecipes.deimosconfig.use_default_lists_for_dynamic_recipes": "Use lists with defaults",
+  "wishfulrecipes.deimosconfig.only_use_default_lists_for_dynamic_recipes": "Only use lists with defaults",
+  "wishfulrecipes.deimosconfig.stairs_blocks_default_list": "Default list of stairs and their blocks",
+  "wishfulrecipes.deimosconfig.slabs_blocks_default_list": "Default list of slabs and their blocks",
+  "wishfulrecipes.deimosconfig.walls_blocks_default_list": "Default list of walls and their blocks",
+  "wishfulrecipes.deimosconfig.raw_blasting_default_list": "Default list of raw metals blasting recipes",
+  "wishfulrecipes.deimosconfig.stone_blasting_default_list": "Default list of stone blasting recipes",
+
   "wishfulrecipes.deimosconfig.stairs_to_blocks_enable": "Stairs to blocks enable",
   "wishfulrecipes.deimosconfig.stairs_to_blocks_amount": "Amount of block you get back from stairs",
 
