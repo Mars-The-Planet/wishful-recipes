@@ -224,7 +224,7 @@ public class WishfulRecipesConfig extends DeimosConfig {
 
     @Entry public static boolean extra_smoking_enable = true;
     @Entry public static List<String> extra_smoking_list = Lists.newArrayList(
-            "minecraft:sea_pickle, lime_dye:nether_brick, 0.1",
+            "minecraft:sea_pickle, minecraft:lime_dye, 0.1",
             "minecraft:cactus, minecraft:green_dye, 1",                     // it should give less exp but I set to 1 to match vanilla
             "minecraft:chorus_fruit, minecraft:popped_chorus_fruit, 0.1",
             "minecraft:wet_sponge, minecraft:sponge, 0.15"
