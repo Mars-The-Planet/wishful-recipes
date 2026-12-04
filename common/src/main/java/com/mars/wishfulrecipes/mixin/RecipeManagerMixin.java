@@ -25,9 +25,18 @@ import static com.mars.wishfulrecipes.WishfulRecipesConfig.*;
 
 @Mixin(RecipeManager.class)
 public abstract class RecipeManagerMixin {
+
+    @Unique
+    private static final Set<String> COBBLESTONE_TAGS = Set.of(
+            "c:cobblestones/normal",
+            "c:cobblestones",
+            "forge:cobblestone/normal",
+            "forge:cobblestone"
+    );
+
     @Inject(method = "apply*", at = @At("HEAD"))
     private void onRecipesLoaded(Map<ResourceLocation, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler, CallbackInfo info) {
-        if (alreadyGeneratedRecipes) return;
+        if (alreadyGeneratedRecipes || only_use_default_lists_for_dynamic_recipes) return;
         // Key - Raw Metal Item
         // 0 - Raw Metal Item
         // 1 - Metal Item
@@ -53,138 +62,139 @@ public abstract class RecipeManagerMixin {
                 String result = getResult(recipe);
                 if (result == null) continue;
 
-                if (!only_use_default_lists_for_dynamic_recipes) {
-                    // looking for items in stonecutting recipes
-                    if (getIngredients(recipe).length > 0 && blasting_stone_enable && Objects.equals(getType(recipe), "minecraft:stonecutting")) {
-                        isStone.addAll(Arrays.asList(getIngredients(recipe)));
-                    }
+                // looking for items in stonecutting recipes
+                if (getIngredients(recipe).length > 0 && blasting_stone_enable && Objects.equals(getType(recipe), "minecraft:stonecutting")) {
+                    isStone.addAll(Arrays.asList(getIngredients(recipe)));
+                }
 
-                    // checking whether item has a blasting recipe
-                    if (blasting_raw_metal_blocks_enable && Objects.equals(getType(recipe), "minecraft:blasting")) {
-                        String[] ingredients = getIngredients(recipe);
-                        for (String ingredient : ingredients) {
-                            if (!isRawMetal.containsKey(ingredient)) {
-                                isRawMetal.put(ingredient, new String[]{ingredient, result, "", "", String.valueOf(getExp(recipe))});
-                            }
-                        }
-                    }
-
-                    // slabs to blocks
-                    if (hasSlabPattern(recipe) && slabs_to_blocks_enable) {
-                        String[] keys = getKeys(recipe);
-
-                        for (String key : keys) {
-                            if (key == null) continue;
-                            //System.out.println("\"" + result + ", " + key + "\",");
-                            slabsBlocks.put(result, key);
-                        }
-                    }
-
-                    if (hasStairsPattern(recipe)) {
-                        String[] keys = getKeys(recipe);
-
-                        for (String key : keys) {
-                            if (key == null) continue;
-                            //System.out.println("\"" + result + ", " + key + "\",");
-                            stairsBlocks.put(result, key);
-                        }
-                    }
-
-                    // walls to blocks
-                    if (hasWallPattern(recipe) && walls_to_blocks_enable) {
-                        String[] keys = getKeys(recipe);
-
-                        for (String key : keys) {
-                            if (key == null) continue;
-                            //System.out.println("\"" + result + ", " + key + "\",");
-                            wallsBlocks.put(result, key);
+                // checking whether item has a blasting recipe
+                if (blasting_raw_metal_blocks_enable && Objects.equals(getType(recipe), "minecraft:blasting")) {
+                    String[] ingredients = getIngredients(recipe);
+                    for (String ingredient : ingredients) {
+                        if (!isRawMetal.containsKey(ingredient)) {
+                            isRawMetal.put(ingredient, new String[]{ingredient, result, "", "", String.valueOf(getExp(recipe))});
                         }
                     }
                 }
 
-                // use use_stone_crafting_materials tag instead of cobblestone
-                if (use_stone_crafting_materials_enable) {
-                    if (use_stone_crafting_materials_list.contains(result)) {
-                        JsonObject recipeCopy = recipe.deepCopy();
+                // slabs to blocks
+                if (hasSlabPattern(recipe) && slabs_to_blocks_enable) {
+                    String[] keys = getKeys(recipe);
 
-                        if (recipeCopy.has("key") && recipeCopy.get("key").isJsonObject()) {
-                            JsonObject keyObject = recipeCopy.getAsJsonObject("key");
+                    for (String key : keys) {
+                        if (key == null) continue;
+                        //System.out.println("\"" + result + ", " + key + "\",");
+                        slabsBlocks.put(result, key);
+                    }
+                }
 
-                            // Iterate through every character mapping inside the "key" object
-                            for (Map.Entry<String, JsonElement> entry : keyObject.entrySet()) {
-                                JsonElement ingredientElement = entry.getValue();
+                if (hasStairsPattern(recipe)) {
+                    String[] keys = getKeys(recipe);
 
-                                // Ensure the ingredient mapping is a standard JsonObject
-                                if (ingredientElement.isJsonObject()) {
-                                    JsonObject ingredientObject = ingredientElement.getAsJsonObject();
+                    for (String key : keys) {
+                        if (key == null) continue;
+                        //System.out.println("\"" + result + ", " + key + "\",");
+                        stairsBlocks.put(result, key);
+                    }
+                }
 
-                                    // Check if it explicitly declares "item" as "minecraft:cobblestone"
-                                    if (ingredientObject.has("item") &&
-                                            ingredientObject.get("item").isJsonPrimitive() &&
-                                            ingredientObject.get("item").getAsString().equals("minecraft:cobblestone")) {
+                // walls to blocks
+                if (hasWallPattern(recipe) && walls_to_blocks_enable) {
+                    String[] keys = getKeys(recipe);
 
-                                        // Replace the "item" definition with the "tag" definition
-                                        ingredientObject.remove("item");
-                                        ingredientObject.addProperty("tag", "minecraft:stone_crafting_materials");
+                    for (String key : keys) {
+                        if (key == null) continue;
+                        //System.out.println("\"" + result + ", " + key + "\",");
+                        wallsBlocks.put(result, key);
+                    }
+                }
+
+                if (use_stone_crafting_materials_enable && use_stone_crafting_materials_list.contains(result)) {
+                    JsonObject recipeCopy = recipe.deepCopy();
+                    boolean modified = false;
+
+                    if (recipeCopy.has("key") && recipeCopy.get("key").isJsonObject()) {
+                        JsonObject keyObject = recipeCopy.getAsJsonObject("key");
+
+                        for (Map.Entry<String, JsonElement> entry : keyObject.entrySet()) {
+                            JsonElement ingredientElement = entry.getValue();
+
+                            if (ingredientElement.isJsonObject()) {
+                                if (replaceCobblestoneInObject(ingredientElement.getAsJsonObject())) {
+                                    modified = true;
+                                }
+                            } else if (ingredientElement.isJsonArray()) {
+                                for (JsonElement arrayItem : ingredientElement.getAsJsonArray()) {
+                                    if (arrayItem.isJsonObject() && replaceCobblestoneInObject(arrayItem.getAsJsonObject())) {
+                                        modified = true;
                                     }
+                                }
+                            } else if (ingredientElement.isJsonPrimitive() && ingredientElement.getAsJsonPrimitive().isString()) {
+                                String value = ingredientElement.getAsString();
+                                if (value.equals("minecraft:cobblestone") ||
+                                        (value.startsWith("#") && COBBLESTONE_TAGS.contains(value.substring(1)))) {
+                                    entry.setValue(new JsonPrimitive("#minecraft:stone_crafting_materials"));
+                                    modified = true;
                                 }
                             }
                         }
+                    }
 
+                    if (modified) {
                         DeimosRecipeGenerator.RECIPES.add(recipeCopy);
+                    }
+                }
+
+            }
+            catch (Exception ignored) {}
+        }
+
+        // second recipe loop
+        for (JsonElement recipeElement : map.values()) {
+            try {
+                JsonObject recipe = recipeElement.getAsJsonObject();
+                String result = getResult(recipe);
+                if (result == null) continue;
+
+                // to check for the rest of metal blasting properties
+                if (blasting_raw_metal_blocks_enable && (hasFullBlockPattern(recipe) || isMekanismRawBlockPattern(recipe))) {
+                    String[] keys = getKeys(recipe);
+
+                    for (String key : keys) {
+                        if (key == null) continue;
+
+                        // for raw metal blocks
+                        if (isRawMetal.containsKey(key)) {
+                            String[] items = isRawMetal.get(key);
+                            items[2] = result;
+                            isRawMetal.put(key, items);
+                        }
+
+                        // for metal blocks
+                        for (Map.Entry<String, String[]> entry: isRawMetal.entrySet()) {
+                            String[] items = entry.getValue();
+                            if (items[1].equals(key)) {
+                                items[3] = result;
+                                entry.setValue(items);
+                            }
+                        }
+                    }
+                }
+
+                if (blasting_stone_enable && Objects.equals(getType(recipe), "minecraft:smelting")) {
+                    String[] ingredients = getIngredients(recipe);
+
+                    for (String ingredient : ingredients) {
+                        if (isStone.contains(ingredient) || isStone.contains(result)) {
+                            //System.out.println("\"" + ingredient + ", " + result + ", " + getExp(recipe) + "\",");
+                            blastingStone.put(ingredient, new String[]{result, String.valueOf(getExp(recipe))});
+                        }
                     }
                 }
             }
             catch (Exception ignored) {}
         }
 
-        // second recipe loop
-        if (!only_use_default_lists_for_dynamic_recipes) {
-            for (JsonElement recipeElement : map.values()) {
-                try {
-                    JsonObject recipe = recipeElement.getAsJsonObject();
-                    String result = getResult(recipe);
-                    if (result == null) continue;
-
-                    // to check for the rest of metal blasting properties
-                    if (blasting_raw_metal_blocks_enable && (hasFullBlockPattern(recipe) || isMekanismRawBlockPattern(recipe))) {
-                        String[] keys = getKeys(recipe);
-
-                        for (String key : keys) {
-                            if (key == null) continue;
-
-                            // for raw metal blocks
-                            if (isRawMetal.containsKey(key)) {
-                                String[] items = isRawMetal.get(key);
-                                items[2] = result;
-                                isRawMetal.put(key, items);
-                            }
-
-                            // for metal blocks
-                            for (Map.Entry<String, String[]> entry: isRawMetal.entrySet()) {
-                                String[] items = entry.getValue();
-                                if (items[1].equals(key)) {
-                                    items[3] = result;
-                                    entry.setValue(items);
-                                }
-                            }
-                        }
-                    }
-
-                    if (blasting_stone_enable && Objects.equals(getType(recipe), "minecraft:smelting")) {
-                        String[] ingredients = getIngredients(recipe);
-
-                        for (String ingredient : ingredients) {
-                            if (isStone.contains(ingredient) || isStone.contains(result)) {
-                                //System.out.println("\"" + ingredient + ", " + result + ", " + getExp(recipe) + "\",");
-                                blastingStone.put(ingredient, new String[]{result, String.valueOf(getExp(recipe))});
-                            }
-                        }
-                    }
-                }
-                catch (Exception ignored) {}
-            }
-        }
 
         // fill and replace dynamic recipes with default values
         if (use_default_lists_for_dynamic_recipes) {
@@ -257,7 +267,7 @@ public abstract class RecipeManagerMixin {
         if (blasting_stone_enable) {
             for (String ingredient : blastingStone.keySet()) {
                 String[] output = blastingStone.get(ingredient);
-                System.out.println("IN: " + ingredient + ", OUTPUT: 0: " + output[0] + ", 1: " + output[1]);
+                //System.out.println("IN: " + ingredient + ", OUTPUT: 0: " + output[0] + ", 1: " + output[1]);
                 DeimosRecipeGenerator.createBlastingJson(ingredient, output[0], 100, Float.parseFloat(output[1]));
             }
         }
@@ -265,7 +275,27 @@ public abstract class RecipeManagerMixin {
         alreadyGeneratedRecipes = true;
     }
 
-    // helper methods
+    // === Helper methods ===
+
+    @Unique
+    private static boolean replaceCobblestoneInObject(JsonObject ingredientObject) {
+        if (ingredientObject.has("item")
+                && ingredientObject.get("item").isJsonPrimitive()
+                && ingredientObject.get("item").getAsString().equals("minecraft:cobblestone")) {
+            ingredientObject.remove("item");
+            ingredientObject.addProperty("tag", "minecraft:stone_crafting_materials");
+            return true;
+        }
+
+        if (ingredientObject.has("tag")
+                && ingredientObject.get("tag").isJsonPrimitive()
+                && COBBLESTONE_TAGS.contains(ingredientObject.get("tag").getAsString())) {
+            ingredientObject.addProperty("tag", "minecraft:stone_crafting_materials");
+            return true;
+        }
+
+        return false;
+    }
 
     @Unique
     private static boolean itemExists(String id) {

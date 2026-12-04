@@ -4,6 +4,7 @@ import com.google.common.collect.Lists;
 import com.mars.deimos.config.DeimosConfig;
 import com.mars.deimos.datagen.DeimosRecipeGenerator;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +51,7 @@ public class CommonClass {
             }
         }
 
+
         // Backported Recipes
         // 26.1 becomes official
         if (backport_name_tag_enable)
@@ -74,5 +76,148 @@ public class CommonClass {
         // added in 1.17, made accessible using datapack in 1.19.3, officially in 1.21.2
         if (backport_bundle_enable)
             DeimosRecipeGenerator.createShapedRecipeJson(Lists.newArrayList("string", "leather"), Lists.newArrayList("A", "B"), "bundle", 1);
+
+
+        // generating recipes from lists instead of generating them dynamically
+        if (only_use_default_lists_for_dynamic_recipes) {
+            // Stairs recipes
+            if (better_stairs_crafting_enable || stairs_to_blocks_enable || alternative_stairs_to_blocks_enable) {
+                for (String entry : stairs_blocks_default_list) {
+                    String[] parts = entry.replaceAll("\\s", "").split(",");
+                    if (parts.length < 2 || parts[0].isEmpty() || parts[1].isEmpty()) continue;
+
+                    String stair = parts[0];
+                    String block = parts[1];
+
+                    if (better_stairs_crafting_enable) {
+                        DeimosRecipeGenerator.createShapedRecipeJson(
+                                Lists.newArrayList(block),
+                                Lists.newArrayList("# ", "##"),
+                                stair,
+                                better_stairs_crafting_amount
+                        );
+                    }
+
+                    if (stairs_to_blocks_enable) {
+                        DeimosRecipeGenerator.createItemConvertorJson(stair, block, stairs_to_blocks_amount);
+                    }
+
+                    if (alternative_stairs_to_blocks_enable) {
+                        DeimosRecipeGenerator.createShapedRecipeJson(
+                                Lists.newArrayList(stair),
+                                Lists.newArrayList("##", "##"),
+                                block,
+                                alternative_stairs_to_blocks_amount
+                        );
+                    }
+                }
+            }
+
+            // Slabs recipes
+            if (slabs_to_blocks_enable) {
+                for (String entry : slabs_blocks_default_list) {
+                    String[] parts = entry.replaceAll("\\s", "").split(",");
+                    if (parts.length < 2 || parts[0].isEmpty() || parts[1].isEmpty()) continue;
+
+                    String slab = parts[0];
+                    String block = parts[1];
+
+                    DeimosRecipeGenerator.createShapelessRecipeJson(
+                            Lists.newArrayList(slab, slab),
+                            block,
+                            slabs_to_blocks_amount
+                    );
+                }
+            }
+
+            // Walls recipes
+            if (walls_to_blocks_enable) {
+                for (String entry : walls_blocks_default_list) {
+                    String[] parts = entry.replaceAll("\\s", "").split(",");
+                    if (parts.length < 2 || parts[0].isEmpty() || parts[1].isEmpty()) continue;
+
+                    String wall = parts[0];
+                    String block = parts[1];
+
+                    DeimosRecipeGenerator.createItemConvertorJson(wall, block, walls_to_blocks_amount);
+                }
+            }
+
+            // Raw metal block blasting & smelting recipes
+            if (blasting_raw_metal_blocks_enable || smelting_raw_metal_blocks_enable) {
+                for (String entry : raw_blasting_default_list) {
+                    String[] parts = entry.replaceAll("\\s", "").split(",");
+                    if (parts.length < 4 || Arrays.asList(parts).contains("")) continue;
+
+                    String input = parts[1];
+                    String output = parts[2];
+                    float xp = 9 * Float.parseFloat(parts[3]);
+
+                    if (blasting_raw_metal_blocks_enable) {
+                        DeimosRecipeGenerator.createBlastingJson(input, output, blasting_raw_metal_blocks_cookingtime, xp);
+                    }
+
+                    if (smelting_raw_metal_blocks_enable) {
+                        DeimosRecipeGenerator.createSmeltingJson(input, output, 2 * blasting_raw_metal_blocks_cookingtime, xp);
+                    }
+                }
+            }
+
+            // Stone blasting recipes
+            if (blasting_stone_enable) {
+                for (String entry : stone_blasting_default_list) {
+                    String[] parts = entry.replaceAll("\\s", "").split(",");
+                    if (parts.length < 3 || Arrays.asList(parts).contains("")) continue;
+
+                    String ingredient = parts[0];
+                    String output = parts[1];
+                    float xp = Float.parseFloat(parts[2]);
+
+                    DeimosRecipeGenerator.createBlastingJson(ingredient, output, 100, xp);
+                }
+            }
+
+            if (use_stone_crafting_materials_enable) {
+                // Dispenser
+                DeimosRecipeGenerator.createShapedRecipeJson(
+                        Lists.newArrayList("#minecraft:stone_crafting_materials", "minecraft:bow", "minecraft:redstone"),
+                        Lists.newArrayList("###", "#B#", "#R#"),
+                        "minecraft:dispenser",
+                        1
+                );
+
+                // Dropper
+                DeimosRecipeGenerator.createShapedRecipeJson(
+                        Lists.newArrayList("#minecraft:stone_crafting_materials", "minecraft:redstone"),
+                        Lists.newArrayList("###", "# #", "#R#"),
+                        "minecraft:dropper",
+                        1
+                );
+
+                // Lever
+                DeimosRecipeGenerator.createShapedRecipeJson(
+                        Lists.newArrayList("minecraft:stick", "#minecraft:stone_crafting_materials"),
+                        Lists.newArrayList("X", "#"),
+                        "minecraft:lever",
+                        1
+                );
+
+                // Observer
+                DeimosRecipeGenerator.createShapedRecipeJson(
+                        Lists.newArrayList("#minecraft:stone_crafting_materials", "minecraft:redstone", "minecraft:quartz"),
+                        Lists.newArrayList("###", "RRQ", "###"),
+                        "minecraft:observer",
+                        1
+                );
+
+                // Piston
+                DeimosRecipeGenerator.createShapedRecipeJson(
+                        Lists.newArrayList("#minecraft:planks", "#minecraft:stone_crafting_materials", "minecraft:iron_ingot", "minecraft:redstone"),
+                        Lists.newArrayList("PPP", "#I#", "#R#"),
+                        "minecraft:piston",
+                        1
+                );
+            }
+        }
     }
 }
