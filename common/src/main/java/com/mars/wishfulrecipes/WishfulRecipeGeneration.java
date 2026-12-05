@@ -17,9 +17,18 @@ import static com.mars.wishfulrecipes.WishfulRecipesConfig.*;
 public final class WishfulRecipeGeneration {
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    private static final Set<String> COBBLESTONE_TAGS = Set.of(
+            "c:cobblestones/normal",
+            "c:cobblestones",
+            "forge:cobblestone/normal",
+            "forge:cobblestone"
+    );
+
     private WishfulRecipeGeneration() {}
 
     public static void generate(List<JsonElement> loadedRecipes) {
+        if (only_use_default_lists_for_dynamic_recipes) return;
+
         // Key - Raw Metal Item
         // 0 - Raw Metal Item
         // 1 - Metal Item
@@ -29,6 +38,12 @@ public final class WishfulRecipeGeneration {
         // "" - missing
         Map<String, String[]> isRawMetal = new HashMap<>();
         Set<String> isStone = new HashSet<>();
+
+        Map<String, String> stairsBlocks = new HashMap<>();
+        Map<String, String> slabsBlocks = new HashMap<>();
+        Map<String, String> wallsBlocks = new HashMap<>();
+        // ingredient -> [result, exp]
+        Map<String, String[]> blastingStone = new HashMap<>();
 
         // first recipe loop
         for (JsonElement recipeElement : loadedRecipes) {
@@ -54,50 +69,34 @@ public final class WishfulRecipeGeneration {
                 if (hasSlabPattern(recipe) && slabs_to_blocks_enable) {
                     for (String key : getKeys(recipe)) {
                         if (key == null) continue;
-                        DeimosRecipeGenerator.createShapelessRecipeJson(
-                                Lists.newArrayList(result, result), key, slabs_to_blocks_amount);
+                        slabsBlocks.put(result, key);
                     }
                 }
 
                 if (hasStairsPattern(recipe)) {
                     for (String key : getKeys(recipe)) {
                         if (key == null) continue;
-
-                        if (better_stairs_crafting_enable) {
-                            DeimosRecipeGenerator.createShapedRecipeJson(
-                                    Lists.newArrayList(key),
-                                    Lists.newArrayList("# ", "##"),
-                                    result,
-                                    better_stairs_crafting_amount);
-                        }
-                        if (stairs_to_blocks_enable) {
-                            DeimosRecipeGenerator.createItemConvertorJson(result, key, stairs_to_blocks_amount);
-                        }
-                        if (alternative_stairs_to_blocks_enable) {
-                            DeimosRecipeGenerator.createShapedRecipeJson(
-                                    Lists.newArrayList(result),
-                                    Lists.newArrayList("##", "##"),
-                                    key,
-                                    alternative_stairs_to_blocks_amount);
-                        }
+                        stairsBlocks.put(result, key);
                     }
                 }
 
                 if (hasWallPattern(recipe) && walls_to_blocks_enable) {
                     for (String key : getKeys(recipe)) {
                         if (key == null) continue;
-                        DeimosRecipeGenerator.createItemConvertorJson(result, key, walls_to_blocks_amount);
+                        wallsBlocks.put(result, key);
                     }
                 }
 
                 if (use_stone_crafting_materials_enable && use_stone_crafting_materials_list.contains(result)) {
                     JsonObject recipeCopy = recipe.deepCopy();
+                    boolean modified = false;
 
                     if (recipeCopy.has("key") && recipeCopy.get("key").isJsonObject()) {
                         JsonObject keyObject = recipeCopy.getAsJsonObject("key");
                         for (Map.Entry<String, JsonElement> entry : keyObject.entrySet()) {
-                            if (isIsCobblestone(entry.getValue())) {
-                                keyObject.addProperty(entry.getKey(), "#minecraft:stone_crafting_materials");
+                            if (isCobblestoneIngredient(entry.getValue())) {
+                                entry.setValue(new JsonPrimitive("#minecraft:stone_crafting_materials"));
+                                modified = true;
                             }
                         }
                     }
@@ -105,13 +104,16 @@ public final class WishfulRecipeGeneration {
                     if (recipeCopy.has("ingredients") && recipeCopy.get("ingredients").isJsonArray()) {
                         JsonArray ingredientsArray = recipeCopy.getAsJsonArray("ingredients");
                         for (int i = 0; i < ingredientsArray.size(); i++) {
-                            if (isIsCobblestone(ingredientsArray.get(i))) {
+                            if (isCobblestoneIngredient(ingredientsArray.get(i))) {
                                 ingredientsArray.set(i, new JsonPrimitive("#minecraft:stone_crafting_materials"));
+                                modified = true;
                             }
                         }
                     }
 
-                    DeimosRecipeGenerator.RECIPES.add(recipeCopy);
+                    if (modified) {
+                        DeimosRecipeGenerator.RECIPES.add(recipeCopy);
+                    }
                 }
             } catch (Exception e) {
                 LOGGER.error("[WishfulRecipes] Error processing recipe in first loop", e);
@@ -139,7 +141,7 @@ public final class WishfulRecipeGeneration {
                         for (Map.Entry<String, String[]> entry : isRawMetal.entrySet()) {
                             String[] items = entry.getValue();
                             if (items[1].equals(key)) {
-                                items[3] = getResult(recipe);
+                                items[3] = result;
                                 entry.setValue(items);
                             }
                         }
@@ -148,15 +150,79 @@ public final class WishfulRecipeGeneration {
 
                 if (blasting_stone_enable && Objects.equals(getType(recipe), "minecraft:smelting")) {
                     for (String ingredient : getIngredients(recipe)) {
-                        if (isStone.contains(ingredient) || isStone.contains(getResult(recipe))) {
-                            DeimosRecipeGenerator.createBlastingJson(ingredient, result, 100, getExp(recipe));
+                        if (isStone.contains(ingredient) || isStone.contains(result)) {
+                            blastingStone.put(ingredient, new String[]{result, String.valueOf(getExp(recipe))});
                         }
                     }
                 }
             } catch (Exception ignored) {}
         }
 
-        // blasting / smelting raw metal blocks
+        // fill and replace dynamic recipes with default values
+        if (use_default_lists_for_dynamic_recipes) {
+            for (String stairsEntry : stairs_blocks_default_list) {
+                String[] stairsSet = (stairsEntry.replaceAll("\\s", "")).split(",");
+                stairsBlocks.put(stairsSet[0], stairsSet[1]);
+            }
+
+            for (String slabsEntry : slabs_blocks_default_list) {
+                String[] slabsSet = (slabsEntry.replaceAll("\\s", "")).split(",");
+                slabsBlocks.put(slabsSet[0], slabsSet[1]);
+            }
+
+            for (String wallsEntry : walls_blocks_default_list) {
+                String[] wallsSet = (wallsEntry.replaceAll("\\s", "")).split(",");
+                wallsBlocks.put(wallsSet[0], wallsSet[1]);
+            }
+
+            for (String rawBlastingEntry : raw_blasting_default_list) {
+                String[] rawMetalSet = (rawBlastingEntry.replaceAll("\\s", "")).split(",");
+                isRawMetal.put(rawMetalSet[0], new String[]{rawMetalSet[0], "Not an empty string", rawMetalSet[1], rawMetalSet[2], rawMetalSet[3]});
+            }
+
+            for (String stoneBlastingEntry : stone_blasting_default_list) {
+                String[] stoneSet = (stoneBlastingEntry.replaceAll("\\s", "")).split(",");
+                blastingStone.put(stoneSet[0], new String[]{stoneSet[1], stoneSet[2]});
+            }
+        }
+
+        // generate dynamic recipes
+        if (better_stairs_crafting_enable || stairs_to_blocks_enable || alternative_stairs_to_blocks_enable) {
+            for (String stair : stairsBlocks.keySet()) {
+                if (better_stairs_crafting_enable) {
+                    DeimosRecipeGenerator.createShapedRecipeJson(
+                            Lists.newArrayList(stairsBlocks.get(stair)),
+                            Lists.newArrayList("# ", "##"),
+                            stair,
+                            better_stairs_crafting_amount
+                    );
+                }
+
+                if (stairs_to_blocks_enable) {
+                    DeimosRecipeGenerator.createItemConvertorJson(stair, stairsBlocks.get(stair), stairs_to_blocks_amount);
+                }
+
+                if (alternative_stairs_to_blocks_enable) {
+                    DeimosRecipeGenerator.createShapedRecipeJson(
+                            Lists.newArrayList(stair),
+                            Lists.newArrayList("##", "##"),
+                            stairsBlocks.get(stair),
+                            alternative_stairs_to_blocks_amount
+                    );
+                }
+            }
+        }
+        if (slabs_to_blocks_enable) {
+            for (String slab : slabsBlocks.keySet()) {
+                DeimosRecipeGenerator.createShapelessRecipeJson(
+                        Lists.newArrayList(slab, slab), slabsBlocks.get(slab), slabs_to_blocks_amount);
+            }
+        }
+        if (walls_to_blocks_enable) {
+            for (String wall : wallsBlocks.keySet()) {
+                DeimosRecipeGenerator.createItemConvertorJson(wall, wallsBlocks.get(wall), walls_to_blocks_amount);
+            }
+        }
         if (blasting_raw_metal_blocks_enable || smelting_raw_metal_blocks_enable) {
             for (String key : isRawMetal.keySet()) {
                 String[] items = isRawMetal.get(key);
@@ -172,6 +238,47 @@ public final class WishfulRecipeGeneration {
                 }
             }
         }
+        if (blasting_stone_enable) {
+            for (String ingredient : blastingStone.keySet()) {
+                String[] output = blastingStone.get(ingredient);
+                DeimosRecipeGenerator.createBlastingJson(ingredient, output[0], 100, Float.parseFloat(output[1]));
+            }
+        }
+    }
+
+    // === Helper methods ===
+
+    private static boolean isCobblestoneIngredient(JsonElement element) {
+        if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
+            String value = element.getAsString();
+            return value.equals("minecraft:cobblestone")
+                    || (value.startsWith("#") && COBBLESTONE_TAGS.contains(value.substring(1)));
+        }
+
+        if (element.isJsonObject()) {
+            JsonObject obj = element.getAsJsonObject();
+            if (obj.has("item")
+                    && obj.get("item").isJsonPrimitive()
+                    && obj.get("item").getAsString().equals("minecraft:cobblestone")) {
+                return true;
+            }
+            if (obj.has("tag") && obj.get("tag").isJsonPrimitive()) {
+                String tag = obj.get("tag").getAsString();
+                if (tag.startsWith("#")) tag = tag.substring(1);
+                return COBBLESTONE_TAGS.contains(tag);
+            }
+            return false;
+        }
+
+        if (element.isJsonArray()) {
+            for (JsonElement arrayItem : element.getAsJsonArray()) {
+                if (isCobblestoneIngredient(arrayItem)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static boolean itemExists(String id) {
