@@ -34,7 +34,8 @@ Wishful recipes is a fully configurable server-side mod. Adding a bunch of recip
 
 <p>&nbsp;</p>
 <h3><img src="https://media.forgecdn.net/attachments/1849/984/titlemiscrecipes-png.png" alt="MISCELLANEOUS FEATURES"/></h3>
-<img src="https://media.forgecdn.net/attachments/1849/986/unpacking-webp.webp" alt="Generates unpacking recipes set by a list in the config file. By default, it adds a unpacking recipes for Clay, Snow Blocks, Packed Ice, Blue Ice, White Wool, Blocks of Amethyst, and Honeycomb Blocks. The unpacking_list config option consists of lines that look like this: blue_ice, packed_ice, 9. The first part is the input item, the second part is the output item and third part is the number of output items Config keys: unpacking_list, unpacking_enable"/>
+<img src="https://media.forgecdn.net/attachments/2338/393/extrasmoking-png.png" alt="Generates smoking recipes set by a list in the config file. By default, it adds a smoking recipe for Sea Pickle, Cactus, Chorus Fruit and Wet Sponge. The extra_smoking_list config option consists of lines that look like this: minecraft:sea_pickle, minecraft:lime_dye, 0.1. The first part is the input item, the second part is the output item and the third one is the experience granted. Config keys: extra_smoking_list, extra_smoking_enable"/>
+<img src="https://media.forgecdn.net/attachments/2338/392/unpackingallwools-webp.webp" alt="Generates unpacking recipes set by a list in the config file. By default, it adds a unpacking recipes for Clay, Snow Blocks, Packed Ice, Blue Ice, White Wool, Blocks of Amethyst, and Honeycomb Blocks. The unpacking_list config option consists of lines that look like this: blue_ice, packed_ice, 9. The first part is the input item, the second part is the output item and third part is the number of output items Config keys: unpacking_list, unpacking_enable"/>
 <img src="https://media.forgecdn.net/attachments/1849/985/stoneisstone-webp.webp" alt="For items in a config list, it generates alternative recipes where all cobblestone is replaced with the vanilla tag #minecraft:stone_crafting_materials. Meaning you can craft these items using any item from the tag. By default, the tag includes Cobblestone, Blackstone, and Cobbled Deepslate. Config keys: use_stone_crafting_materials_list, use_stone_crafting_materials_enable"/>
 <img src="https://media.forgecdn.net/attachments/1849/961/unlockallrecipes-png.png" alt="Unlocks all recipes in the recipe book. Disabled by default. Config key: unlock_all_recipes"/>
 <br />
@@ -77,7 +78,6 @@ Wishful recipes is a fully configurable server-side mod. Adding a bunch of recip
 </details>
 
 <br />
-
 
 <p><strong>Having trouble with dynamic recipe generation?</strong> Try switching <code>only_use_default_lists_for_dynamic_recipes</code> to <code>true</code>. That will cause all dynamic recipe generation to stop, and it will instead generate better stairs recipes, slabs, stairs and walls to block converters, raw metal block blasting recipes and Cut from the same cobblestone recipes statically from lists. These lists are <code>stairs_blocks_default_list</code>, <code>slabs_blocks_default_list</code>, <code>walls_blocks_default_list</code>, <code>stone_blasting_default_list</code> and <code>raw_blasting_default_list</code>. The Cut from the same cobblestone recipes are hardcoded for Dispenser, Dropper, Lever, Observer and Piston.</p>
 
